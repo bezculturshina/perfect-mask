@@ -2,16 +2,23 @@ extends Camera3D
 
 @onready var camera_pivot: Node3D = $".."
 @onready var camera_3d: Camera3D = $"."
-@onready var player: CharacterBody3D = $"../.."
+@onready var player = $"../.."
 
 
 const MOUSE_SENTENSIVITY : float = 0.005
 const ANGLE = deg_to_rad(85.0)
 
-const WALL_ROTATION_ANGLE : float = 10
+const WALL_ROTATION_ANGLE : float = 7
 const SHAKE_ANGLE : float = 5
 
 var base_camera_x_rotation : float = 0
+
+# покачивание камеры
+const BOB_FREQUENCY : float = 12
+const BOB_AMPLITUDE : float = 0.15
+const BOB_SMOOTHNESS : float = 10
+var bob_time : float = 0.0
+var base_camera_position : Vector3
 
 func _ready() -> void:
    # захват мыши
@@ -53,8 +60,44 @@ func _unhandled_input(event: InputEvent) -> void:
 		
 		
 func _process(delta: float) -> void:
-	var target_angle := 0
+	var target_angle := 0.0
+
 	if player.is_wall_running:
-		camera_3d.rotation.z = lerp_angle(rotation.z, deg_to_rad(WALL_ROTATION_ANGLE), 2 * delta)
+		var camera_right := camera_pivot.global_transform.basis.x
+		var wall_side := camera_right.dot(player.active_wall_normal)
+
+		if wall_side > 0.0:
+			target_angle = -deg_to_rad(WALL_ROTATION_ANGLE)
+		else:
+			target_angle = deg_to_rad(WALL_ROTATION_ANGLE)
+
+	camera_3d.rotation.z = lerp_angle(
+		camera_3d.rotation.z,
+		target_angle,
+		clamp(8.0 * delta, 0.0, 1.0)
+	)
+	
+	var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
+
+	var is_running : bool = (
+		player.is_on_floor()
+		and horizontal_speed > 1.0
+		and not player.is_wall_running
+		and player.dash_timer <= 0.0
+	)
+
+	var target_y := base_camera_position.y
+
+	if is_running:
+		bob_time += delta * BOB_FREQUENCY
+		target_y += sin(bob_time) * BOB_AMPLITUDE
 	else:
-		camera_3d.rotation.z = lerp_angle(rotation.z, deg_to_rad(target_angle), 2 * delta)
+		bob_time = 0.0
+
+	camera_3d.position.y = lerpf(
+		camera_3d.position.y,
+		target_y,
+		clamp(BOB_SMOOTHNESS * delta, 0.0, 1.0)
+	)
+	
+	#print("Camera Y: ", camera_3d.position.y)

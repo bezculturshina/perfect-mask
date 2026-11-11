@@ -134,9 +134,51 @@ ring_sides = 10
 material = SubResource("StandardMaterial3D_jyhfs")
 
 [node name="CSGCylinder3D" type="CSGCylinder3D" parent="Envirement" unique_id=554635598]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100.48882, -2.2288222, 31.656454)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134.40277, -2.2288222, 13.637129)
 use_collision = true
-radius = 5.688965
+radius = 2.9833984
+height = 1.2792969
+material = SubResource("StandardMaterial3D_sugp2")
+
+[node name="CSGCylinder3D2" type="CSGCylinder3D" parent="Envirement" unique_id=1869936166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134.40277, -2.2288222, 13.637129)
+use_collision = true
+radius = 2.9833984
+height = 1.2792969
+material = SubResource("StandardMaterial3D_sugp2")
+
+[node name="CSGCylinder3D3" type="CSGCylinder3D" parent="Envirement" unique_id=729322181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134.40277, -2.2288222, 3.9316263)
+use_collision = true
+radius = 2.9833984
+height = 1.2792969
+material = SubResource("StandardMaterial3D_sugp2")
+
+[node name="CSGCylinder3D4" type="CSGCylinder3D" parent="Envirement" unique_id=1419463285]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 125.515305, -2.2288222, 3.9316263)
+use_collision = true
+radius = 2.9833984
+height = 1.2792969
+material = SubResource("StandardMaterial3D_sugp2")
+
+[node name="CSGCylinder3D5" type="CSGCylinder3D" parent="Envirement" unique_id=100118024]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 125.515305, -2.2288222, -4.606283)
+use_collision = true
+radius = 2.9833984
+height = 1.2792969
+material = SubResource("StandardMaterial3D_sugp2")
+
+[node name="CSGCylinder3D6" type="CSGCylinder3D" parent="Envirement" unique_id=552386174]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 125.515305, -2.2288222, -12.593357)
+use_collision = true
+radius = 2.9833984
+height = 1.2792969
+material = SubResource("StandardMaterial3D_sugp2")
+
+[node name="CSGCylinder3D7" type="CSGCylinder3D" parent="Envirement" unique_id=1284069942]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 133.79079, -2.2288222, -12.593357)
+use_collision = true
+radius = 2.9833984
 height = 1.2792969
 material = SubResource("StandardMaterial3D_sugp2")
 
@@ -191,8 +233,8 @@ transform = Transform3D(0.51729256, 0, -0.85580873, 0, 1, 0, 0.8558086, 0, 0.517
 size = Vector3(1.7434142, 10.375732, 17.937012)
 
 [node name="CSGBox3D6" type="CSGBox3D" parent="Envirement/Walls" unique_id=975776965 groups=["wall"]]
-transform = Transform3D(0.5716267, 0.2664198, -0.77605665, -0.16770533, 0.96378696, 0.20733945, 0.8031923, 0.0116279945, 0.5956063, -52.29347, -2.8321438, -121.93904)
-size = Vector3(1, 12.372833, 19.94281)
+transform = Transform3D(0.57291454, 0.47324786, -0.6691831, 0.17821968, 0.7249936, 0.6652985, 0.80000436, -0.5004207, 0.33101714, -51.450287, -7.437145, -120.51579)
+size = Vector3(1, 28.409065, 28.497284)
 
 [node name="CSGBox3D7" type="CSGBox3D" parent="Envirement/Walls" unique_id=1913809086 groups=["wall"]]
 transform = Transform3D(0.042809248, 0, 0.9990833, 0, 1, 0, -0.9990833, 0, 0.042809248, 44.614136, 0.7697048, -94.284904)
@@ -211,7 +253,7 @@ transform = Transform3D(0.693585, 0, 0.72037524, 0, 1, 0, -0.72037524, 0, 0.6935
 size = Vector3(1, 16.811401, 24.550354)
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=339898701 groups=["player"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.729595, -0.5825834, 24.895021)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 127.70869, 1.1843882, 3.7623968)
 script = ExtResource("2_0wfyh")
 
 [node name="CameraPivot" type="Node3D" parent="Player" unique_id=1093434240]
