@@ -44,6 +44,20 @@ size = Vector3(1, 1.7946777, 1)
 [sub_resource type="SphereShape3D" id="SphereShape3D_m2va7"]
 radius = 1.0
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_tefeu"]
+size = Vector3(0.98, 0.795, 0.98)
+
+[sub_resource type="GDScript" id="GDScript_jyhfs"]
+resource_name = "Dot_settings"
+script/source = "extends ColorRect
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = Vector2(4, 4)
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	position = (get_viewport_rect().size - size) / 2.0
+"
+
 [sub_resource type="GDScript" id="GDScript_m2va7"]
 script/source = "extends Control
 
@@ -113,9 +127,9 @@ environment = SubResource("Environment_tefeu")
 [node name="Envirement" type="Node3D" parent="." unique_id=1942011706]
 
 [node name="Ground" type="CSGBox3D" parent="Envirement" unique_id=265057489]
-transform = Transform3D(0.35746402, 0, 0, 0, 0.35746402, 0, 0, 0, 1.927109, 46.59224, -3.3281965, -31.34016)
+transform = Transform3D(0.35746402, 0, 0, 0, 0.35746402, 0, 0, 0, 1.927109, 75.58897, -3.3281965, -78.312805)
 use_collision = true
-size = Vector3(530.009, 1, 77.131195)
+size = Vector3(692.24475, 1, 125.88054)
 material = ExtResource("1_0wfyh")
 
 [node name="Box" type="CSGBox3D" parent="Envirement" unique_id=640303158]
@@ -125,7 +139,7 @@ size = Vector3(56.659637, 5.7677, 1)
 material = SubResource("StandardMaterial3D_tbgi4")
 
 [node name="CSGTorus3D" type="CSGTorus3D" parent="Envirement" unique_id=1552459855]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124.1642, -0.9247556, 30.775482)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124.1642, 0.01767373, 18.90483)
 use_collision = true
 inner_radius = 3.469
 outer_radius = 6.832
@@ -236,6 +250,22 @@ size = Vector3(1.7434142, 10.375732, 17.937012)
 transform = Transform3D(0.57291454, 0.47324786, -0.6691831, 0.17821968, 0.7249936, 0.6652985, 0.80000436, -0.5004207, 0.33101714, -51.450287, -7.437145, -120.51579)
 size = Vector3(1, 28.409065, 28.497284)
 
+[node name="CSGBox3D12" type="CSGBox3D" parent="Envirement/Walls" unique_id=79533588]
+transform = Transform3D(0.58208853, -0.693706, -0.42419946, 0.7660446, 0.6427877, 7.741613e-09, 0.27267018, -0.3249556, 0.9055689, -32.691917, 10.872435, -181.16037)
+size = Vector3(1, 85.37836, 28.497284)
+
+[node name="CSGBox3D14" type="CSGBox3D" parent="Envirement/Walls" unique_id=736445302]
+transform = Transform3D(0.30972284, -0.85095644, -0.42419946, 0.93969285, 0.34202018, 0, 0.14508477, -0.39861712, 0.9055689, -19.051212, 10.872435, -214.93098)
+size = Vector3(1, 85.37836, 28.497284)
+
+[node name="CSGBox3D13" type="CSGBox3D" parent="Envirement/Walls" unique_id=1026816443]
+transform = Transform3D(-4.1051546e-08, -0.93915, -0.34350848, 1.0000002, -4.371138e-08, 9.236262e-16, -1.5015234e-08, -0.34350848, 0.93915, -74.99297, 37.87436, -199.23738)
+size = Vector3(1, 28.409065, 28.497284)
+
+[node name="CSGBox3D15" type="CSGBox3D" parent="Envirement/Walls" unique_id=563225792]
+transform = Transform3D(-4.1051553e-08, -0.93915, -0.34350848, 1.0000002, -4.371138e-08, 9.236262e-16, -1.5015232e-08, -0.34350848, 0.93915, -69.832085, 26.348783, -238.66513)
+size = Vector3(1, 28.409065, 28.497284)
+
 [node name="CSGBox3D7" type="CSGBox3D" parent="Envirement/Walls" unique_id=1913809086 groups=["wall"]]
 transform = Transform3D(0.042809248, 0, 0.9990833, 0, 1, 0, -0.9990833, 0, 0.042809248, 44.614136, 0.7697048, -94.284904)
 size = Vector3(1, 16.811401, 24.77063)
@@ -253,7 +283,10 @@ transform = Transform3D(0.693585, 0, 0.72037524, 0, 1, 0, -0.72037524, 0, 0.6935
 size = Vector3(1, 16.811401, 24.550354)
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=339898701 groups=["player"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 127.70869, 1.1843882, 3.7623968)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124.81781, 46.485744, -142.71092)
+floor_stop_on_slope = false
+floor_max_angle = 1.2217305
+floor_snap_length = 0.5
 script = ExtResource("2_0wfyh")
 
 [node name="CameraPivot" type="Node3D" parent="Player" unique_id=1093434240]
@@ -262,6 +295,10 @@ transform = Transform3D(0.7151816, 0, 0.6989387, 0, 1, 0, -0.6989387, 0, 0.71518
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot" unique_id=871466776]
 script = ExtResource("2_sugp2")
 
+[node name="GrappleRay" type="RayCast3D" parent="Player/CameraPivot/Camera3D" unique_id=1623156010]
+visible = false
+target_position = Vector3(0, 0, -30)
+
 [node name="PlayerMesh" type="MeshInstance3D" parent="Player" unique_id=791571256]
 transform = Transform3D(0.7071067, 0, 0.7071067, 0, 1, 0, -0.7071067, 0, 0.7071067, 0, -0.55803275, 0)
 mesh = SubResource("BoxMesh_sugp2")
@@ -269,17 +306,40 @@ skin = SubResource("Skin_jyhfs")
 
 [node name="PlayerArea" type="Area3D" parent="Player" unique_id=778677523 groups=["player"]]
 
-[node name="PlayerCollisionShape" type="CollisionShape3D" parent="Player/PlayerArea" unique_id=459804543]
+[node name="DetectionShape" type="CollisionShape3D" parent="Player/PlayerArea" unique_id=459804543]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 0, -0.653564, 0)
 shape = SubResource("CapsuleShape3D_jyhfs")
 
-[node name="PlayerCollisionShape" type="CollisionShape3D" parent="Player" unique_id=1080975868]
+[node name="BodyCollision" type="CollisionShape3D" parent="Player" unique_id=1080975868]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 0, -0.57189894, 0)
 shape = SubResource("BoxShape3D_jyhfs")
 
 [node name="WallShapeCast3D" type="ShapeCast3D" parent="Player" unique_id=1231682200]
 shape = SubResource("SphereShape3D_m2va7")
 target_position = Vector3(0, 0, 0)
+
+[node name="StandCheck" type="ShapeCast3D" parent="Player" unique_id=155943132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.174, 0)
+shape = SubResource("BoxShape3D_tefeu")
+target_position = Vector3(0, 0, 0)
+
+[node name="CrosshairUI" type="CanvasLayer" parent="Player" unique_id=1324079399]
+
+[node name="Dot" type="ColorRect" parent="Player/CrosshairUI" unique_id=1678944553]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -962.0
+offset_top = -542.0
+offset_right = -958.0
+offset_bottom = -538.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.2901961, 0.16862746, 1, 1)
+script = SubResource("GDScript_jyhfs")
 
 [node name="Menu" type="Control" parent="." unique_id=1208691303]
 process_mode = 3

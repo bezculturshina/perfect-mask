@@ -6,15 +6,22 @@ extends CharacterBody3D
 
 @onready var wall_shape_cast: ShapeCast3D = $WallShapeCast3D
 
+@onready var body_collision: CollisionShape3D = $BodyCollision
+@onready var stand_check: ShapeCast3D = $StandCheck
+
+@onready var grapple_ray: RayCast3D = $CameraPivot/Camera3D/GrappleRay
+@onready var crosshair_dot: ColorRect = $CrosshairUI/Dot
+
+
 # без комментариев
 const SPEED : float = 8
 
+
 # тонкая настройка переменной высоты прыжка
-const DASH_SPEED : float = 19
-const DASH_DURATION : float = 0.15
 const JUMP_VELOCITY : float = 7
 const JUMP_CUT_MULTIPLIER : float = 0.35
 const MAX_UPWARD_SPEED : float = 10
+
 
 # бег по стенам
 const WALL_RUN_GRAVITY : float = 0
@@ -22,9 +29,11 @@ var is_wall_running : bool = false
 var active_wall_normal : Vector3 = Vector3.ZERO
 var wall_run_direction : Vector3 = Vector3.ZERO
 
+
 # чтобы не прыгать по одной стене постоянно
 const WALL_JUMP_TIMER_LIMIT : float = 0.55
 var wall_jump_timer : float = 0
+
 
 # что за платформер без кайот таймера
 const COYOTE_TIME : float = 0.15
@@ -32,7 +41,11 @@ var coyote_timer : float = 0
 const WALL_COYOTE_LIMIT : float = 0.1 
 var wall_coyote_counter : float = 0
 
+
 # всякое для деша
+const DASH_SPEED : float = 19
+const DASH_DURATION : float = 0.15
+const DASH_UPWARD_CURVE : float = 2
 var dash_vertical_velocity : float = 0
 var dash_timer : float = 0
 var dash_cooldown_timer : float = 0
@@ -41,15 +54,93 @@ var dash_count : int
 var dash_cooldown : float = 0.75
 var dash_dir : Vector3 = Vector3.ZERO
 
+
 # буфер ввода
-const INPUT_BUFFER_TIME: float = 0.15
-var input_buffer: Dictionary = {}
-var buffered_jump_released: bool = false
-var jump_can_be_cut: bool = false
+const INPUT_BUFFER_TIME : float = 0.15
+var input_buffer : Dictionary = {}
+var buffered_jump_released : bool = false
+var jump_can_be_cut : bool = false
+
+
+# приседания
+const CROUCH_SPEED : float = 4
+const CROUCH_TRANSITION_SPEED : float = 10
+const CROUCH_HEIGHT : float = 1
+const STAND_HEIGHT : float = 1.795
+var is_crouching : bool = false
+var stand_camera_height : float
+
+const STAND_COLLISION_Y : float = -0.572
+const CROUCH_COLLISION_Y : float = -0.9695
+
+
+# скольжение
+const SLIDE_MIN_SPEED : float = 3
+const SLIDE_START_BOOST : float = 3
+const SLIDE_FRICTION : float = 25
+const SLIDE_SLOPE_ACCELERATION : float = SLIDE_FRICTION * 1.5
+const SLIDE_MAX_SPEED : float = 26
+var is_sliding : bool = false
+var slide_velocity : Vector3 = Vector3.ZERO
+var slide_ready : bool = true
+
+const AIR_ACCELERATION : float = 12
+const AIR_TURN_ACCELERATION : float = 45
+const AIR_FRICTION : float = 1
+
+const SLIDE_STEERING : float = 14
+
+
+# крюк (Будь ты проклят, Человек Паук)
+const GRAPPLE_RANGE : float = 30
+const CROSSHAIR_DEFAULT_COLOR : Color = Color.WHITE
+const CROSSHAIR_TARGET_COLOR : Color = Color.CYAN
+const CROSSHAIR_COOLDOWN : Color = Color.ORANGE
+var grapple_target_available : bool = false
+var grapple_target_point : Vector3 = Vector3.ZERO
+
+const GRAPPLE_SPEED : float = 25
+const GRAPPLE_ACCELERATION : float = 65
+const GRAPPLE_STOP_DISTANCE : float = 2
+
+var is_grappling : bool = false
+var grapple_point : Vector3 = Vector3.ZERO
+var grapple_stuck_time: float = 0
+
+const GRAPPLE_COOLDOWN : float = 3
+var grapple_cooldown_timer : float = 0
+
 
 
 func _physics_process(delta: float) -> void:
 	
+	update_grapple_target()
+	
+	if Input.is_action_just_pressed("grapple") and not is_grappling:
+		start_grapple()
+		
+	if grapple_cooldown_timer > 0.0:
+		grapple_cooldown_timer = max(
+			grapple_cooldown_timer - delta,
+			0.0
+		)
+
+	if is_grappling:
+		update_grapple(delta)
+		move_and_slide()
+		
+		if get_position_delta().length() < 0.005:
+			grapple_stuck_time += delta
+		else:
+			grapple_stuck_time = 0.0
+
+		if grapple_stuck_time > 0.2:
+			stop_grapple()
+		
+		update_input_buffer(delta)
+		return
+	
+		
 	if Input.is_action_just_pressed("jump"):
 		buffer_action(&"jump")
 		buffered_jump_released = false
@@ -58,6 +149,68 @@ func _physics_process(delta: float) -> void:
 			buffered_jump_released = true
 	if Input.is_action_just_pressed("dash"):
 		buffer_action(&"dash")
+		
+		
+	var wants_crouch := Input.is_action_pressed("crouch")
+
+	stand_check.force_shapecast_update()
+	var can_stand := not stand_check.is_colliding()
+
+	is_crouching = (
+		(wants_crouch and is_on_floor())
+		or (is_sliding and is_on_floor())
+		or not can_stand
+	)
+
+	var box_shape := body_collision.shape as BoxShape3D
+
+	if is_crouching:
+		box_shape.size.y = CROUCH_HEIGHT
+		body_collision.position.y = CROUCH_COLLISION_Y
+	else:
+		box_shape.size.y = STAND_HEIGHT
+		body_collision.position.y = STAND_COLLISION_Y
+
+	var target_camera_y := stand_camera_height
+
+	if is_crouching:
+		target_camera_y -= 0.5
+
+	camera_pivot.position.y = lerpf(
+		camera_pivot.position.y,
+		target_camera_y,
+		clamp(CROUCH_TRANSITION_SPEED * delta, 0.0, 1.0)
+	)
+	
+	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	var horizontal_speed := horizontal_velocity.length()
+
+# Начало скольжения
+	if not Input.is_action_pressed("crouch"):
+		slide_ready = true
+
+	if (
+		Input.is_action_pressed("crouch")
+		and slide_ready
+		and not is_sliding
+		and is_on_floor()
+		and horizontal_speed >= SLIDE_MIN_SPEED
+		and dash_timer <= 0.0
+	):
+		is_sliding = true
+		slide_ready = false
+
+		slide_velocity = horizontal_velocity.normalized() * min(
+			horizontal_speed + SLIDE_START_BOOST,
+			SLIDE_MAX_SPEED
+		)
+
+# Завершение скольжения
+	if is_sliding:
+		if not Input.is_action_pressed("crouch"):
+			is_sliding = false
+		elif slide_velocity.length() < 1.0 and is_on_floor():
+			is_sliding = false
 	
 	
 	if is_on_floor():
@@ -104,6 +257,7 @@ func _physics_process(delta: float) -> void:
 	cam_forward = cam_forward.normalized()
 	
 	var just_jump : bool = false
+	var jumped_from_slide: bool = false
 	
 	if wall_detected:
 		wall_coyote_counter = WALL_COYOTE_LIMIT
@@ -187,8 +341,8 @@ func _physics_process(delta: float) -> void:
 	
 	
 	
-	var horizontal_speed := Vector2(get_real_velocity().x, get_real_velocity().z).length()
-	var can_dash := not is_on_floor() or horizontal_speed > 0.5
+	var horizontal_speed_2 := Vector2(get_real_velocity().x, get_real_velocity().z).length()
+	var can_dash := not is_on_floor() or horizontal_speed_2 > 0.5
 	# Активация рывка по нажатию клавиши
 	if has_buffered_action(&"dash") and dash_count > 0 and dash_timer <= 0 and can_dash:
 		consume_action(&"dash")
@@ -218,15 +372,20 @@ func _physics_process(delta: float) -> void:
 		elif vertical_dash < 0.0:
 			dash_vertical_velocity = vertical_dash
 		else:
+			var upward_factor := pow(
+				max(dash_dir.y, 0.0),
+				DASH_UPWARD_CURVE
+			)
+
 			dash_vertical_velocity = clamp(
-				velocity.y + vertical_dash,
+				upward_factor * MAX_UPWARD_SPEED,
 				0.0,
 				MAX_UPWARD_SPEED
 			)
 
-		print("Dash direction: ", dash_dir)
-		print("Vertical speed: ", dash_vertical_velocity)
-		print("Velocity: ", velocity)
+		#print("Dash direction: ", dash_dir)
+		#print("Vertical speed: ", dash_vertical_velocity)
+		#print("Velocity: ", velocity)
 
 	# 3. Расчет движения
 	var direction := Vector3.ZERO
@@ -246,6 +405,10 @@ func _physics_process(delta: float) -> void:
 					player_mesh.global_position + flat_direction.normalized(),
 					Vector3.UP
 				)
+	elif is_sliding and is_on_floor():
+		#update_slide(delta)
+		direction = Vector3.ZERO
+	
 	elif wall_jump_timer > 0:
 		direction = Vector3.ZERO
 	elif not just_jump:
@@ -262,6 +425,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = dash_dir.x * DASH_SPEED
 		velocity.y = dash_vertical_velocity
 		velocity.z = dash_dir.z * DASH_SPEED
+		
+	elif is_sliding and is_on_floor():
+		update_slide(delta)
+		
 	elif wall_jump_timer > 0:
 		var air_dir := camera_pivot.basis * Vector3(input_dir.x, 0, input_dir.y)
 		air_dir.y = 0
@@ -269,18 +436,78 @@ func _physics_process(delta: float) -> void:
 		if air_dir:
 			velocity.x = move_toward(velocity.x, air_dir.x * SPEED, SPEED * delta * 2.0)
 			velocity.z = move_toward(velocity.z, air_dir.z * SPEED, SPEED * delta * 2.0)
-	elif not just_jump:
-		if direction:
-			velocity.x = direction.x * SPEED
-			velocity.z = direction.z * SPEED
-		else:
-			velocity.x = move_toward(velocity.x, 0, SPEED)
-			velocity.z = move_toward(velocity.z, 0, SPEED)
+	elif not just_jump and not jumped_from_slide:
+		if not is_on_floor():
+		# Управление в воздухе без мгновенной потери инерции
+			horizontal_velocity = Vector3(
+				velocity.x,
+				0.0,
+				velocity.z
+			)
 
+			if direction.length_squared() > 0.001:
+			# Изменяем скорость постепенно, а не устанавливаем SPEED
+				var current_speed_along_input := horizontal_velocity.dot(direction)
+
+				if current_speed_along_input < SPEED:
+					var acceleration = min(
+						AIR_ACCELERATION * delta,
+						SPEED - current_speed_along_input
+					)
+
+					horizontal_velocity += direction * acceleration
+				
+				# Поворачиваем существующую инерцию в сторону ввода
+				if horizontal_velocity.length_squared() > 0.001:
+					var current_speed := horizontal_velocity.length()
+
+					var target_velocity := direction * current_speed
+
+					horizontal_velocity = horizontal_velocity.move_toward(
+						target_velocity,
+						AIR_TURN_ACCELERATION * delta
+					)
+			else:
+				horizontal_velocity = horizontal_velocity.move_toward(
+					Vector3.ZERO,
+					AIR_FRICTION * delta
+				)
+
+			velocity.x = horizontal_velocity.x
+			velocity.z = horizontal_velocity.z
+
+		else:
+		# Обычное управление на земле
+			var current_speed: float = SPEED
+
+			if is_crouching:
+				current_speed = CROUCH_SPEED
+
+			if direction:
+				velocity.x = direction.x * current_speed
+				velocity.z = direction.z * current_speed
+			else:
+				velocity.x = move_toward(velocity.x, 0.0, current_speed)
+				velocity.z = move_toward(velocity.z, 0.0, current_speed)
+
+
+	if is_sliding:
+		print(
+		"Floor: ", is_on_floor(),
+		" | Wall: ", is_on_wall(),
+		" | Speed: ", slide_velocity.length()
+	)
 	move_and_slide()
+	
+	
 	
 	if is_on_floor() and has_buffered_action(&"jump") and dash_timer <= 0:
 		velocity.y = JUMP_VELOCITY
+		if is_sliding:
+			velocity.x = slide_velocity.x
+			velocity.z = slide_velocity.z
+			is_sliding = false
+			jumped_from_slide = true
 
 		jump_can_be_cut = true
 
@@ -297,8 +524,8 @@ func _physics_process(delta: float) -> void:
 
 	update_input_buffer(delta)
 	
-	if dash_timer > 0:
-		print("DASH ACTIVE | velocity = ", velocity)
+	#if dash_timer > 0:
+		#print("DASH ACTIVE | velocity = ", velocity)
 	
 	
 # работа с буфером
@@ -314,4 +541,112 @@ func update_input_buffer(delta: float) -> void:
 
 		if input_buffer[action] <= 0.0:
 			input_buffer.erase(action)
+
+func _ready() -> void:
+	stand_camera_height = camera_pivot.position.y
 	
+	
+	
+	
+func update_slide(delta: float) -> void:
+	if is_on_floor():
+		var floor_normal := get_floor_normal()
+		var slope_direction := Vector3.DOWN.slide(floor_normal)
+
+		var slope_angle := rad_to_deg(
+			floor_normal.angle_to(Vector3.UP)
+		)
+
+		# Ускорение вниз по склону
+		slide_velocity += slope_direction * SLIDE_SLOPE_ACCELERATION * delta
+
+		# Управление A/D
+		var steer_input := Input.get_axis("left", "right")
+
+		if abs(steer_input) > 0.01:
+			var camera_right := camera_pivot.global_transform.basis.x
+			camera_right.y = 0.0
+			camera_right = camera_right.normalized()
+
+			slide_velocity += camera_right * steer_input * SLIDE_STEERING * delta
+
+		var friction := SLIDE_FRICTION
+
+		if slope_angle > 5.0:
+			friction = 4.0
+
+		slide_velocity = slide_velocity.move_toward(
+			Vector3.ZERO,
+			friction * delta
+		)
+
+		slide_velocity.y = 0.0
+		slide_velocity = slide_velocity.limit_length(SLIDE_MAX_SPEED)
+
+	velocity.x = slide_velocity.x
+	velocity.z = slide_velocity.z
+	
+
+
+func update_grapple_target() -> void:
+	grapple_ray.force_raycast_update()
+
+	grapple_target_available = false
+
+	if grapple_ray.is_colliding():
+		var hit_point := grapple_ray.get_collision_point()
+		var distance := camera_3d.global_position.distance_to(hit_point)
+
+		if distance <= GRAPPLE_RANGE:
+			grapple_target_available = true
+			grapple_target_point = hit_point
+
+	if grapple_cooldown_timer > 0:
+		crosshair_dot.color = CROSSHAIR_COOLDOWN
+	elif grapple_target_available:
+		crosshair_dot.color = CROSSHAIR_TARGET_COLOR
+	else:
+		crosshair_dot.color = CROSSHAIR_DEFAULT_COLOR
+		
+func start_grapple() -> void:
+	if grapple_cooldown_timer > 0.0:
+		return
+	
+	if not grapple_target_available:
+		return
+
+	grapple_point = grapple_target_point
+	is_grappling = true
+
+	# Отключаем конфликтующие механики
+	is_sliding = false
+	is_wall_running = false
+	dash_timer = 0.0
+	jump_can_be_cut = false
+	grapple_stuck_time = 0.0
+
+	print("Grapple started: ", grapple_point)
+	
+func update_grapple(delta: float) -> void:
+	var to_target := grapple_point - global_position
+	var distance := to_target.length()
+
+	if distance <= GRAPPLE_STOP_DISTANCE:
+		stop_grapple()
+		return
+
+	var grapple_direction := to_target.normalized()
+	var target_velocity := grapple_direction * GRAPPLE_SPEED
+
+	velocity = velocity.move_toward(
+		target_velocity,
+		GRAPPLE_ACCELERATION * delta
+	)
+	
+func stop_grapple() -> void:
+	if not is_grappling:
+		return
+
+	is_grappling = false
+	grapple_cooldown_timer = GRAPPLE_COOLDOWN
+	grapple_stuck_time = 0.0
