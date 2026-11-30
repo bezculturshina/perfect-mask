@@ -27,6 +27,8 @@ window/stretch/aspect="expand"
 player=""
 enemy=""
 wall=""
+ground=""
+spawn_point=""
 
 [input]
 

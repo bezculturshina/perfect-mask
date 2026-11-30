@@ -1,0 +1,129 @@
+[gd_scene format=3 uid="uid://cqwj28a43uy52"]
+
+[ext_resource type="Script" uid="uid://cwx6jl7o1gef" path="res://scripts/player_controller.gd" id="1_g2els"]
+[ext_resource type="Script" uid="uid://cdv4da5rxggfl" path="res://scripts/camera_pivot.gd" id="2_qhqgy"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_sugp2"]
+size = Vector3(1, 1.8, 1)
+
+[sub_resource type="Skin" id="Skin_jyhfs"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_jyhfs"]
+radius = 0.9760742
+height = 3.060791
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jyhfs"]
+size = Vector3(1, 1.7946777, 1)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_m2va7"]
+radius = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tefeu"]
+size = Vector3(0.98, 0.795, 0.98)
+
+[sub_resource type="GDScript" id="GDScript_jyhfs"]
+resource_name = "Dot_settings"
+script/source = "extends ColorRect
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = Vector2(4, 4)
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	position = (get_viewport_rect().size - size) / 2.0
+"
+
+[node name="Player" type="CharacterBody3D" unique_id=787872684 groups=["player"]]
+collision_mask = 3
+floor_stop_on_slope = false
+floor_max_angle = 1.2217305
+floor_snap_length = 0.5
+script = ExtResource("1_g2els")
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1556279758]
+transform = Transform3D(0.7151816, 0, 0.6989387, 0, 1, 0, -0.6989387, 0, 0.7151816, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=839596156]
+script = ExtResource("2_qhqgy")
+
+[node name="GrappleRay" type="RayCast3D" parent="CameraPivot/Camera3D" unique_id=721855685]
+target_position = Vector3(0, 0, -45)
+collision_mask = 5
+
+[node name="PlayerMesh" type="MeshInstance3D" parent="." unique_id=915707934]
+transform = Transform3D(0.7071067, 0, 0.7071067, 0, 1, 0, -0.7071067, 0, 0.7071067, 0, -0.55803275, 0)
+mesh = SubResource("BoxMesh_sugp2")
+skin = SubResource("Skin_jyhfs")
+
+[node name="PlayerArea" type="Area3D" parent="." unique_id=1690468112 groups=["player"]]
+
+[node name="DetectionShape" type="CollisionShape3D" parent="PlayerArea" unique_id=649205496]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 0, -0.653564, 0)
+shape = SubResource("CapsuleShape3D_jyhfs")
+
+[node name="BodyCollision" type="CollisionShape3D" parent="." unique_id=1577395647]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 0, -0.57189894, 0)
+shape = SubResource("BoxShape3D_jyhfs")
+
+[node name="WallShapeCast3D" type="ShapeCast3D" parent="." unique_id=944516357]
+shape = SubResource("SphereShape3D_m2va7")
+target_position = Vector3(0, 0, 0)
+
+[node name="StandCheck" type="ShapeCast3D" parent="." unique_id=2084633473]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.174, 0)
+shape = SubResource("BoxShape3D_tefeu")
+target_position = Vector3(0, 0, 0)
+
+[node name="CrosshairUI" type="CanvasLayer" parent="." unique_id=53098917]
+
+[node name="Dot" type="ColorRect" parent="CrosshairUI" unique_id=1149389785]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -962.0
+offset_top = -542.0
+offset_right = -958.0
+offset_bottom = -538.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.2901961, 0.16862746, 1, 1)
+script = SubResource("GDScript_jyhfs")
+
+[node name="CooldownHUD" type="Control" parent="CrosshairUI" unique_id=2137881072]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="CrosshairUI/CooldownHUD" unique_id=577410359]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -120.0
+offset_right = 240.0
+grow_vertical = 0
+
+[node name="VBox" type="VBoxContainer" parent="CrosshairUI/CooldownHUD/Panel" unique_id=1199216223]
+layout_mode = 2
+
+[node name="DashLabel" type="Label" parent="CrosshairUI/CooldownHUD/Panel/VBox" unique_id=453505280]
+layout_mode = 2
+
+[node name="DashBar" type="ProgressBar" parent="CrosshairUI/CooldownHUD/Panel/VBox" unique_id=1266604536]
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="GrappleLabel" type="Label" parent="CrosshairUI/CooldownHUD/Panel/VBox" unique_id=1437420426]
+layout_mode = 2
+
+[node name="GrappleBar" type="ProgressBar" parent="CrosshairUI/CooldownHUD/Panel/VBox" unique_id=1544036255]
+layout_mode = 2
+value = 100.0
+show_percentage = false

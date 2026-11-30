@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://dk3b5eglq7eol"]
+
+[ext_resource type="Script" uid="uid://bnk4u80nued70" path="res://scripts/enemy.gd" id="1_7p1mj"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_m2va7"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_oxha2"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_oxha2"]
+radius = 1.7143555
+height = 3.428711
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tbgi4"]
+size = Vector3(58.548523, 1.6459961, 29.682266)
+
+[node name="Enemy" type="CharacterBody3D" unique_id=845652470 groups=["enemy"]]
+script = ExtResource("1_7p1mj")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1369264920]
+shape = SubResource("CapsuleShape3D_m2va7")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1522553933]
+mesh = SubResource("CapsuleMesh_oxha2")
+
+[node name="VisionRay" type="RayCast3D" parent="." unique_id=1798793050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46195126, -0.5807533)
+rotation_order = 0
+target_position = Vector3(0, 0, -1)
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=2088119051]
+debug_enabled = true
+debug_use_custom = true
+debug_path_custom_color = Color(1, 0, 1, 1)
+debug_path_custom_point_size = 29.93
+
+[node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=958488161]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47067642, -0.08041382)
+size = Vector3(0.54907227, 0.079711914, 0.9906616)
+
+[node name="Area3D" type="Area3D" parent="." unique_id=200484835]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=187059149]
+shape = SubResource("CapsuleShape3D_oxha2")
+
+[node name="EnemyTerritory" type="Area3D" parent="." unique_id=1774426369]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.240673, 0, 0.80654526)
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="EnemyTerritory" unique_id=1637152839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.599945, -8.448854, 5.1294937)
+shape = SubResource("BoxShape3D_tbgi4")
+
+[connection signal="area_entered" from="Area3D" to="." method="_on_area_3d_area_entered"]
+[connection signal="area_exited" from="Area3D" to="." method="_on_area_3d_area_exited"]
+[connection signal="area_entered" from="EnemyTerritory" to="." method="_on_enemy_territory_area_entered"]
+[connection signal="area_exited" from="EnemyTerritory" to="." method="_on_enemy_territory_area_exited"]

@@ -12,15 +12,24 @@ extends CharacterBody3D
 @onready var grapple_ray: RayCast3D = $CameraPivot/Camera3D/GrappleRay
 @onready var crosshair_dot: ColorRect = $CrosshairUI/Dot
 
+@onready var dash_label: Label = $CrosshairUI/CooldownHUD/Panel/VBox/DashLabel
+@onready var dash_bar: ProgressBar = $CrosshairUI/CooldownHUD/Panel/VBox/DashBar
+@onready var grapple_label: Label = $CrosshairUI/CooldownHUD/Panel/VBox/GrappleLabel
+@onready var grapple_bar: ProgressBar = $CrosshairUI/CooldownHUD/Panel/VBox/GrappleBar
 
-# без комментариев
-const SPEED : float = 8
+
+
+# бег
+const SPEED : float = 12
+
+var dash_horizontal_speed : float = 0
+const GROUND_DECELERATION : float = 30
 
 
 # тонкая настройка переменной высоты прыжка
 const JUMP_VELOCITY : float = 7
 const JUMP_CUT_MULTIPLIER : float = 0.35
-const MAX_UPWARD_SPEED : float = 10
+const MAX_UPWARD_SPEED : float = 15
 
 
 # бег по стенам
@@ -43,15 +52,15 @@ var wall_coyote_counter : float = 0
 
 
 # всякое для деша
-const DASH_SPEED : float = 19
+const DASH_SPEED : float = 23
 const DASH_DURATION : float = 0.15
 const DASH_UPWARD_CURVE : float = 2
+var dash_cooldown : float = 0.75
 var dash_vertical_velocity : float = 0
 var dash_timer : float = 0
 var dash_cooldown_timer : float = 0
 var max_dash_count : int = 1
 var dash_count : int
-var dash_cooldown : float = 0.75
 var dash_dir : Vector3 = Vector3.ZERO
 
 
@@ -92,25 +101,27 @@ const SLIDE_STEERING : float = 14
 
 
 # крюк (Будь ты проклят, Человек Паук)
-const GRAPPLE_RANGE : float = 30
+const GRAPPLE_RANGE : float = 45
 const CROSSHAIR_DEFAULT_COLOR : Color = Color.WHITE
 const CROSSHAIR_TARGET_COLOR : Color = Color.CYAN
 const CROSSHAIR_COOLDOWN : Color = Color.ORANGE
 var grapple_target_available : bool = false
 var grapple_target_point : Vector3 = Vector3.ZERO
 
-const GRAPPLE_SPEED : float = 25
+const GRAPPLE_SPEED : float = 40
 const GRAPPLE_ACCELERATION : float = 65
-const GRAPPLE_STOP_DISTANCE : float = 2
+const GRAPPLE_STOP_DISTANCE : float = 7
 
 var is_grappling : bool = false
 var grapple_point : Vector3 = Vector3.ZERO
 var grapple_stuck_time: float = 0
 
-const GRAPPLE_COOLDOWN : float = 3
+const GRAPPLE_COOLDOWN : float = 1.5
 var grapple_cooldown_timer : float = 0
 
 
+func _process(_delta: float) -> void:
+	update_cooldown_hud()
 
 func _physics_process(delta: float) -> void:
 	
@@ -118,6 +129,16 @@ func _physics_process(delta: float) -> void:
 	
 	if Input.is_action_just_pressed("grapple") and not is_grappling:
 		start_grapple()
+		
+	if (
+		is_grappling
+		and Input.is_action_just_pressed("dash")
+		and dash_count > 0
+		and dash_timer <= 0.0
+	):
+		stop_grapple()
+		buffer_action(&"dash")
+		
 		
 	if grapple_cooldown_timer > 0.0:
 		grapple_cooldown_timer = max(
@@ -300,7 +321,16 @@ func _physics_process(delta: float) -> void:
 	# Прыжок (обычный или от стены)
 	if has_buffered_action(&"jump") and dash_timer <= 0:
 		if is_wall_running:
-			velocity = active_wall_normal * 7.0 + Vector3.UP * JUMP_VELOCITY
+			#velocity = active_wall_normal * 7.0 + Vector3.UP * JUMP_VELOCITY
+			var wall_jump_normal := active_wall_normal
+			wall_jump_normal.y = 0.0
+			wall_jump_normal = wall_jump_normal.normalized()
+
+			velocity.y = 0.0
+			velocity = velocity.slide(wall_jump_normal)
+			velocity += wall_jump_normal * 7.0
+			velocity.y = JUMP_VELOCITY
+			
 			is_wall_running = false
 			just_jump = true
 			wall_jump_timer = WALL_JUMP_TIMER_LIMIT
@@ -365,6 +395,27 @@ func _physics_process(delta: float) -> void:
 		else:
 			dash_dir = camera_forward
 
+		var dash_horizontal_dir := Vector3(
+			dash_dir.x,
+			0.0,
+			dash_dir.z
+		)
+
+		var previous_horizontal_velocity := Vector3(
+			velocity.x,
+			0.0,
+			velocity.z
+		)
+
+		dash_horizontal_speed = maxf(
+			DASH_SPEED * dash_horizontal_dir.length(),
+			previous_horizontal_velocity.dot(
+			dash_horizontal_dir.normalized()
+			)
+		)
+
+		is_sliding = false
+
 		var vertical_dash := dash_dir.y * DASH_SPEED
 
 		if dash_input.y > 0.5:
@@ -421,21 +472,45 @@ func _physics_process(delta: float) -> void:
 
 	# Применение скорости
 	if dash_timer > 0:
-		# Фиксированная высокая скорость рывка
-		velocity.x = dash_dir.x * DASH_SPEED
+		var flat_dash_dir := Vector3(
+			dash_dir.x,
+			0.0,
+			dash_dir.z
+		).normalized()
+
+		velocity.x = flat_dash_dir.x * dash_horizontal_speed
 		velocity.y = dash_vertical_velocity
-		velocity.z = dash_dir.z * DASH_SPEED
+		velocity.z = flat_dash_dir.z * dash_horizontal_speed
 		
 	elif is_sliding and is_on_floor():
 		update_slide(delta)
 		
 	elif wall_jump_timer > 0:
-		var air_dir := camera_pivot.basis * Vector3(input_dir.x, 0, input_dir.y)
-		air_dir.y = 0
+		var air_dir := camera_pivot.global_transform.basis * Vector3(
+			input_dir.x, 0, input_dir.y
+			)
+
+		air_dir.y = 0.0
 		air_dir = air_dir.normalized()
-		if air_dir:
-			velocity.x = move_toward(velocity.x, air_dir.x * SPEED, SPEED * delta * 2.0)
-			velocity.z = move_toward(velocity.z, air_dir.z * SPEED, SPEED * delta * 2.0)
+
+		var air_velocity := Vector3(
+			velocity.x,
+			0.0,
+			velocity.z
+		)
+
+		if air_dir.length_squared() > 0.001:
+			var air_speed := maxf(air_velocity.length(), SPEED)
+			var target_air_velocity := air_dir * air_speed
+
+			air_velocity = air_velocity.move_toward(
+				target_air_velocity,
+				AIR_ACCELERATION * delta
+			)
+
+		velocity.x = air_velocity.x
+		velocity.z = air_velocity.z
+	
 	elif not just_jump and not jumped_from_slide:
 		if not is_on_floor():
 		# Управление в воздухе без мгновенной потери инерции
@@ -483,21 +558,45 @@ func _physics_process(delta: float) -> void:
 			if is_crouching:
 				current_speed = CROUCH_SPEED
 
-			if direction:
-				velocity.x = direction.x * current_speed
-				velocity.z = direction.z * current_speed
+			var ground_velocity := Vector3(
+				velocity.x,
+				0.0,
+				velocity.z
+			)
+
+			var target_velocity := direction * current_speed
+
+			if ground_velocity.length() > current_speed and not is_crouching:
+				ground_velocity = ground_velocity.move_toward(
+					target_velocity,
+					GROUND_DECELERATION * delta
+				)
 			else:
-				velocity.x = move_toward(velocity.x, 0.0, current_speed)
-				velocity.z = move_toward(velocity.z, 0.0, current_speed)
+				ground_velocity = target_velocity
+
+			velocity.x = ground_velocity.x
+			velocity.z = ground_velocity.z
 
 
-	if is_sliding:
-		print(
-		"Floor: ", is_on_floor(),
-		" | Wall: ", is_on_wall(),
-		" | Speed: ", slide_velocity.length()
-	)
+	#if is_sliding:
+		#print(
+		#"Floor: ", is_on_floor(),
+		#" | Wall: ", is_on_wall(),
+		#" | Speed: ", slide_velocity.length()
+	#)
+	
 	move_and_slide()
+	
+	#var real_speed := Vector2(
+		#get_real_velocity().x,
+		#get_real_velocity().z
+	#).length()
+
+	#print(
+		#"Speed: ", snappedf(real_speed, 0.01),
+		#" | Dash: ", dash_timer > 0,
+		#" | Floor: ", is_on_floor()
+	#)
 	
 	
 	
@@ -544,6 +643,7 @@ func update_input_buffer(delta: float) -> void:
 
 func _ready() -> void:
 	stand_camera_height = camera_pivot.position.y
+	grapple_ray.target_position = Vector3(0, 0, -GRAPPLE_RANGE)
 	
 	
 	
@@ -625,7 +725,7 @@ func start_grapple() -> void:
 	jump_can_be_cut = false
 	grapple_stuck_time = 0.0
 
-	print("Grapple started: ", grapple_point)
+	#print("Grapple started: ", grapple_point)
 	
 func update_grapple(delta: float) -> void:
 	var to_target := grapple_point - global_position
@@ -650,3 +750,36 @@ func stop_grapple() -> void:
 	is_grappling = false
 	grapple_cooldown_timer = GRAPPLE_COOLDOWN
 	grapple_stuck_time = 0.0
+
+
+
+func update_cooldown_hud() -> void:
+	# DASH
+	var dash_ready := dash_count > 0 and dash_timer <= 0.0
+
+	if dash_ready:
+		dash_bar.value = 100.0
+		dash_label.text = "DASH  |  READY"
+	else:
+		var dash_remaining = max(dash_cooldown_timer, 0.0)
+		dash_bar.value = clampf(
+			(1.0 - dash_remaining / dash_cooldown) * 100.0,
+			0.0,
+			100.0
+		)
+		dash_label.text = "DASH  |  %.1fs" % dash_remaining
+
+	# GRAPPLE
+	if is_grappling:
+		grapple_bar.value = 0.0
+		grapple_label.text = "GRAPPLE  |  ACTIVE"
+	elif grapple_cooldown_timer > 0.0:
+		grapple_bar.value = clampf(
+			(1.0 - grapple_cooldown_timer / GRAPPLE_COOLDOWN) * 100.0,
+			0.0,
+			100.0
+		)
+		grapple_label.text = "GRAPPLE  |  %.1fs" % grapple_cooldown_timer
+	else:
+		grapple_bar.value = 100.0
+		grapple_label.text = "GRAPPLE  |  READY"

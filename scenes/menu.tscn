@@ -1,0 +1,102 @@
+[gd_scene format=3 uid="uid://csv31x53m1fax"]
+
+[sub_resource type="GDScript" id="GDScript_m2va7"]
+script/source = "extends Control
+
+func _ready() -> void:
+	# Устанавливаем начальное состояние один раз при старте
+	visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Отслеживаем нажатие ESC через _unhandled_input, чтобы не делать это каждый кадр
+	if event.is_action_pressed(\"escape\"):
+		if visible:
+			resume_game()
+		else:
+			pause_game()
+
+func pause_game() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	visible = true
+	get_tree().paused = true
+
+func resume_game() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	visible = false
+	get_tree().paused = false
+
+func _on_continue_pressed() -> void:
+	resume_game()
+
+func _on_restart_pressed() -> void:
+	# Сначала снимаем паузу, затем перезагружаем сцену
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+func _on_exit_pressed() -> void:
+	get_tree().quit()
+"
+
+[node name="Menu" type="Control" unique_id=802541980]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = SubResource("GDScript_m2va7")
+
+[node name="Continue" type="Button" parent="." unique_id=535781828]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -143.0
+offset_top = -135.0
+offset_right = 137.0
+offset_bottom = -56.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 40
+text = "continue"
+
+[node name="Restart" type="Button" parent="." unique_id=1159264878]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = -39.5
+offset_right = 140.0
+offset_bottom = 39.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 40
+text = "restart"
+
+[node name="Exit" type="Button" parent="." unique_id=2025167200]
+process_mode = 3
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = 57.0
+offset_right = 140.0
+offset_bottom = 136.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 40
+text = "exit"
+
+[connection signal="pressed" from="Continue" to="." method="_on_continue_pressed"]
+[connection signal="pressed" from="Restart" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="Exit" to="." method="_on_exit_pressed"]
