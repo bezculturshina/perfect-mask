@@ -116,7 +116,7 @@ var is_grappling : bool = false
 var grapple_point : Vector3 = Vector3.ZERO
 var grapple_stuck_time: float = 0
 
-const GRAPPLE_COOLDOWN : float = 1.5
+const GRAPPLE_COOLDOWN : float = 1
 var grapple_cooldown_timer : float = 0
 
 

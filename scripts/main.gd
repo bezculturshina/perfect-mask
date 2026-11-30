@@ -1,19 +1,3 @@
-#extends Node3D
-#
-#@onready var player: CharacterBody3D = $Player
-#@onready var spawn_point: Marker3D = $TutorialLevel/Geometry/Start/SpawnPoint
-#@onready var camera_pivot: Node3D = $Player/CameraPivot
-#
-#
-#func _ready() -> void:
-	#player.global_position = spawn_point.global_position
-	#player.velocity = Vector3.ZERO
-#
-	#camera_pivot.global_rotation = Vector3(
-		#0.0,
-		#spawn_point.global_rotation.y,
-		#0.0
-	#)
 
 extends Node3D
 
