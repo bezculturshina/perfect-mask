@@ -266,7 +266,6 @@ func _physics_process(delta: float) -> void:
 			var collider := wall_shape_cast.get_collider(i)
 
 			if collider.is_in_group("wall") and abs(wall_shape_cast.get_collision_normal(i).y) < 0.2:
-				#print(collider.name, " | ", wall_shape_cast.get_collision_normal(i))
 				wall_detected = true
 				current_normal = wall_shape_cast.get_collision_normal(i)
 				break
@@ -310,8 +309,6 @@ func _physics_process(delta: float) -> void:
 	# 2. Обработка гравитации и прыжков
 	if not is_on_floor():
 		if dash_timer > 0:
-			# Во время рывка отключаем гравитацию, чтобы лететь ровно вперед
-			#velocity.y = 0
 			pass 
 		elif is_wall_running:
 			velocity.y = move_toward(velocity.y, 0, WALL_RUN_GRAVITY * delta)
@@ -321,7 +318,6 @@ func _physics_process(delta: float) -> void:
 	# Прыжок (обычный или от стены)
 	if has_buffered_action(&"jump") and dash_timer <= 0:
 		if is_wall_running:
-			#velocity = active_wall_normal * 7.0 + Vector3.UP * JUMP_VELOCITY
 			var wall_jump_normal := active_wall_normal
 			wall_jump_normal.y = 0.0
 			wall_jump_normal = wall_jump_normal.normalized()
@@ -358,7 +354,6 @@ func _physics_process(delta: float) -> void:
 			consume_action(&"jump")
 			buffered_jump_released = false
 
-
 # Сокращение высоты прыжка при отпускании Space
 	if (
 		Input.is_action_just_released("jump")
@@ -368,8 +363,6 @@ func _physics_process(delta: float) -> void:
 	):
 		velocity.y *= JUMP_CUT_MULTIPLIER
 		jump_can_be_cut = false
-	
-	
 	
 	var horizontal_speed_2 := Vector2(get_real_velocity().x, get_real_velocity().z).length()
 	var can_dash := not is_on_floor() or horizontal_speed_2 > 0.5
@@ -513,7 +506,7 @@ func _physics_process(delta: float) -> void:
 			)
 
 			if direction.length_squared() > 0.001:
-			# Изменяем скорость постепенно, а не устанавливаем SPEED
+			# Изменяем скорость постепенно
 				var current_speed_along_input := horizontal_velocity.dot(direction)
 
 				if current_speed_along_input < SPEED:
