@@ -434,10 +434,6 @@ func _physics_process(delta: float) -> void:
 				MAX_UPWARD_SPEED
 			)
 
-		#print("Dash direction: ", dash_dir)
-		#print("Vertical speed: ", dash_vertical_velocity)
-		#print("Velocity: ", velocity)
-
 	# 3. Расчет движения
 	var direction := Vector3.ZERO
 	
@@ -446,8 +442,6 @@ func _physics_process(delta: float) -> void:
 	elif is_wall_running:
 		direction = wall_run_direction
 		if direction.length_squared() > 0.001:
-			#var look_target := global_position + direction
-			#player_mesh.look_at(look_target, Vector3.UP)
 			var flat_direction := direction
 			flat_direction.y = 0.0
 
@@ -457,7 +451,6 @@ func _physics_process(delta: float) -> void:
 					Vector3.UP
 				)
 	elif is_sliding and is_on_floor():
-		#update_slide(delta)
 		direction = Vector3.ZERO
 	
 	elif wall_jump_timer > 0:
@@ -467,7 +460,6 @@ func _physics_process(delta: float) -> void:
 		direction.y = 0
 		direction = direction.normalized()
 		if direction:
-			#player_mesh.basis = camera_pivot.basis
 			player_mesh.rotation.y = camera_pivot.rotation.y
 
 	# Применение скорости
@@ -576,29 +568,10 @@ func _physics_process(delta: float) -> void:
 
 			velocity.x = ground_velocity.x
 			velocity.z = ground_velocity.z
-
-
-	#if is_sliding:
-		#print(
-		#"Floor: ", is_on_floor(),
-		#" | Wall: ", is_on_wall(),
-		#" | Speed: ", slide_velocity.length()
-	#)
+	
 	
 	move_and_slide()
-	
-	#var real_speed := Vector2(
-		#get_real_velocity().x,
-		#get_real_velocity().z
-	#).length()
 
-	#print(
-		#"Speed: ", snappedf(real_speed, 0.01),
-		#" | Dash: ", dash_timer > 0,
-		#" | Floor: ", is_on_floor()
-	#)
-	
-	
 	
 	if is_on_floor() and has_buffered_action(&"jump") and dash_timer <= 0:
 		velocity.y = JUMP_VELOCITY
@@ -622,10 +595,7 @@ func _physics_process(delta: float) -> void:
 		jump_can_be_cut = false
 
 	update_input_buffer(delta)
-	
-	#if dash_timer > 0:
-		#print("DASH ACTIVE | velocity = ", velocity)
-	
+
 	
 # работа с буфером
 func buffer_action(action: StringName) -> void:
@@ -641,11 +611,10 @@ func update_input_buffer(delta: float) -> void:
 		if input_buffer[action] <= 0.0:
 			input_buffer.erase(action)
 
+
 func _ready() -> void:
 	stand_camera_height = camera_pivot.position.y
 	grapple_ray.target_position = Vector3(0, 0, -GRAPPLE_RANGE)
-	
-	
 	
 	
 func update_slide(delta: float) -> void:
@@ -724,8 +693,7 @@ func start_grapple() -> void:
 	dash_timer = 0.0
 	jump_can_be_cut = false
 	grapple_stuck_time = 0.0
-
-	#print("Grapple started: ", grapple_point)
+	
 	
 func update_grapple(delta: float) -> void:
 	var to_target := grapple_point - global_position
