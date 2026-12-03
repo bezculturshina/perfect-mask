@@ -21,10 +21,8 @@ var bob_time : float = 0.0
 var base_camera_position : Vector3
 
 func _ready() -> void:
-   # захват мыши
-	#Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	#camera_3d.rotation.z = SHAKE_ANGLE
 	base_camera_x_rotation = camera_pivot.rotation.x
+	
 	
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
@@ -100,4 +98,3 @@ func _process(delta: float) -> void:
 		clamp(BOB_SMOOTHNESS * delta, 0.0, 1.0)
 	)
 	
-	#print("Camera Y: ", camera_3d.position.y)
